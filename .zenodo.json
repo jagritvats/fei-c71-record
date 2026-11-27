@@ -1,0 +1,24 @@
+{
+  "title": "Certified New World-Record Lower Bound on the Fourier Entropy-Influence Constant C_71 (C_FEI >= C_mon >= 6.521851167347822397)",
+  "upload_type": "software",
+  "description": "Self-contained verification artifacts (exact rational Walsh-Hadamard transform, 100-digit mpmath.iv interval-arithmetic certification, exhaustive 2^13 brute-force truth-table checks, pure-core Lean 4.36.0 formalization with zero sorry and zero custom axioms, and LaTeX manuscript) certifying the new lower bound C_FEI >= C_mon >= 6.521851167347822397... on Friedgut-Kalai's Fourier Entropy-Influence constant (C_71 in teorth/optimizationproblems) via Single-Variable Fixing and Edge-Gap Injection on AG(2,3).",
+  "creators": [
+    {
+      "name": "Vats, Jagrit",
+      "affiliation": "Independent Researcher, Bengaluru, India"
+    }
+  ],
+  "keywords": [
+    "Fourier Entropy-Influence conjecture",
+    "Boolean function analysis",
+    "monotone Boolean functions",
+    "AG(2,3)",
+    "interval arithmetic",
+    "Lean 4",
+    "formal verification",
+    "optimization problems"
+  ],
+  "license": "mit",
+  "access_right": "open",
+  "version": "1.0.0"
+}

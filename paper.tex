@@ -1,0 +1,503 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Ind}{\mathbf{1}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\FEI}{\mathrm{FEI}}
+\newcommand{\mon}{\mathrm{mon}}
+\newcommand{\AG}{\mathrm{AG}}
+\newcommand{\Maj}{\mathrm{Maj}}
+\newcommand{\base}{\mathrm{base}}
+\newcommand{\inj}{\mathrm{inj}}
+\newcommand{\net}{\mathrm{net}}
+\newcommand{\ceil}{\mathrm{ceil}}
+
+\title[Beating the FEI Lower Bound via Edge-Gap Injection on $\mathrm{AG}(2,3)$]{Breaking the Fourier Entropy--Influence Lower Bound Record via Single-Variable Fixing and Edge-Gap Injection on $\mathrm{AG}(2,3)$}
+
+\author{Jagrit Vats}
+\address{Independent Researcher, Bengaluru, India}
+\email{jagritvats6@gmail.com}
+\urladdr{https://github.com/jagritvats}
+\date{November 2026}
+
+\subjclass[2020]{Primary 42C10, 68Q17; Secondary 05B25, 06E30}
+\keywords{Fourier Entropy--Influence conjecture, monotone Boolean functions, affine plane $\mathrm{AG}(2,3)$, O'Donnell--Tan composition theorem, interval arithmetic}
+
+\begin{document}
+
+\begin{abstract}
+The Fourier Entropy--Influence (FEI) conjecture of Friedgut and Kalai (1996) asserts the existence of a universal constant $C$ such that $H(\hat{f}^2) \le C \cdot I(f)$ for every Boolean function $f\colon \{-1,+1\}^n \to \{-1,+1\}$. By the composition theorem of O'Donnell and Tan (2013), every balanced Boolean function $f$ with total influence $I(f) > 1$ yields the lower bound $C_{\FEI} \ge H[f]/(I[f]-1)$, and the same bound holds for the monotone constant $C_{\mon}$ when $f$ is monotone. In August 2026, an $n=18$ balanced monotone function established the record lower bound $C_{\FEI} \ge C_{\mon} \ge 6.521845710923046575\dots$ ($C_{71}$ in the \texttt{teorth/optimizationproblems} catalog).
+
+We make three contributions. First, we decode the exact combinatorial structure of the $n=18$ extremizer: it is the edge-splitting lift $F_{\AG}$ of a balanced monotone trinary core $L_0$ defined by the $2$-vs-$2$ cross-intersecting partition of the $12$ lines of the affine plane $\AG(2,3) = \F_3^2$, whose $18$-point zero set decomposes into $9$ pairwise non-adjacent isolated cube edges flipping distinct coordinates. Second, we prove a general \emph{Universal Single-Variable Fixing \& Edge-Gap Injection Theorem} that injects a fixed-variable monotone pair $(G_-, G_+)$ on disjoint auxiliary blocks across isolated gap edges with \emph{zero total-influence penalty} relative to O'Donnell--Tan composition, while generating an explicit net spectral-entropy bonus $\Delta H_{\net}(\mu)$ that strictly surpasses the O'Donnell--Tan ceiling $H[F_{\base}]/(I[F_{\base}]-1)$ whenever $\frac{d}{d\mu}H[L_0+\mu\Delta]|_{\mu=0} > 0$. Third, applying this theorem to $F_{\AG}$ produces explicit finite balanced monotone functions---including $F_{162}$ ($n=162$), $F_{621}$ ($n=621$), and a coupled recursive spine family $\{Q_t\}_{t \ge 0}$ with $n(Q_1)=2{,}481$ and $n(Q_{20}) \approx 9.212 \times 10^{32}$---yielding the new certified world-record lower bound
+\[
+C_{\FEI} \ge C_{\mon} \ge 6.521851167347822397\dots,
+\]
+certified to $100$ decimal digits via exact rational Walsh--Hadamard transforms and \texttt{mpmath.iv} interval arithmetic.
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction and Summary of Results}
+\label{sec:intro}
+%======================================================================
+
+For a Boolean function $f\colon \{-1,+1\}^n \to \{-1,+1\}$, its Fourier--Walsh expansion is $f(x) = \sum_{S \subseteq [n]} \hat{f}(S)\chi_S(x)$, where $\chi_S(x) = \prod_{i \in S} x_i$ and $\hat{f}(S) = \E_{x}[f(x)\chi_S(x)]$ with respect to the uniform distribution on $\{-1,+1\}^n$. By Parseval's identity, $\sum_{S \subseteq [n]} \hat{f}(S)^2 = 1$, so $\hat{f}^2$ defines a probability distribution on $2^{[n]}$. Its \emph{Fourier spectral entropy} (in bits) and \emph{total influence} are
+\[
+H[f] := -\sum_{S \subseteq [n]} \hat{f}(S)^2 \log_2 \hat{f}(S)^2,
+\qquad
+I[f] := \sum_{i=1}^n I_i[f] = \sum_{S \subseteq [n]} |S|\,\hat{f}(S)^2,
+\]
+with the convention $0 \log_2 0 = 0$, where $I_i[f] = \Pr_x[f(x) \neq f(x^{\oplus i})]$ denotes the $i$-th coordinate influence and $x^{\oplus i}$ flips coordinate $i$.
+
+Friedgut and Kalai~\cite{FriedgutKalai1996} formulated the \emph{Fourier Entropy--Influence (FEI) Conjecture}, asking whether there exists a universal constant $C < \infty$ such that $H[f] \le C \cdot I[f]$ for all Boolean functions $f$. Let
+\[
+C_{\FEI} := \sup_{f \text{ non-constant}} \frac{H[f]}{I[f]},
+\qquad
+C_{\mon} := \sup_{f \text{ non-constant monotone}} \frac{H[f]}{I[f]},
+\]
+where monotonicity is with respect to the coordinatewise partial order $-1 < +1$ on $\{-1,+1\}^n$. Despite substantial structural progress on restricted classes and near-tight entropy bounds~\cite{Kelman2020}, the finiteness of $C_{\FEI}$ and $C_{\mon}$ remains open, and quantitative lower bounds on $C_{\FEI}$ (cataloged as $C_{71}$ in the Tao--Davis--Ivanisvili \texttt{teorth/optimizationproblems} repository~\cite{TaoOpt}) serve as a key benchmark.
+
+The primary engine for lower bounds is the O'Donnell--Tan Composition Theorem~\cite{ODonnellTan2013}: if $f$ is balanced ($\hat{f}(\emptyset)=0$) with $I[f] > 1$, then iterating block composition of $f$ with itself yields the asymptotic lower bound
+\begin{equation}\label{eq:OT}
+C_{\FEI} \ge \frac{H[f]}{I[f] - 1},
+\end{equation}
+and the same inequality holds for $C_{\mon}$ whenever $f$ is monotone. Using~\eqref{eq:OT}, O'Donnell and Tan~\cite{ODonnellTan2013} obtained $C_{\mon} > 6.278944$, and Hod~\cite{Hod2017} pushed the bound to $6.454784$ via lexicographic constructions. In August 2026, an explicit $n=18$ balanced monotone function~\cite{Numaro2026} raised the certified record for $C_{71}$ to $6.521845710923046575\dots$ (with exact influence $I = 261/128$).
+
+A natural barrier arises once direct truth-table optimization saturates around $n \le 18$: ordinary block composition of a record-holding function $F_{\base}$ with itself can never exceed its own O'Donnell--Tan ratio $H[F_{\base}]/(I[F_{\base}]-1)$. In this paper, we break through that barrier analytically and establish a strictly larger certified lower bound.
+
+\begin{theorem}[New Certified World-Record Lower Bound]
+\label{thm:main}
+The general and monotone Fourier Entropy--Influence constants satisfy
+\[
+C_{\FEI} \ge C_{\mon} \ge 6.521851167347822397084357798334\dots,
+\]
+strictly surpassing the August 2026 record ($6.521845710923046575\dots$) by more than $+5.456424 \times 10^{-6}$. In particular, explicit finite balanced monotone functions already beat the previous record at $n=162$ ($F_{162}$), $n=621$ ($F_{621}$), $n=2{,}481$ ($Q_1$), $n=89{,}313$ ($Q_2$), and $n \approx 9.212 \times 10^{32}$ ($Q_{20}$).
+\end{theorem}
+
+Table~\ref{tab:progression} summarizes the historical progression of certified lower bounds for $C_{\FEI}$ and $C_{\mon}$.
+
+\begin{table}[ht]
+\centering
+\caption{Progression of certified lower bounds on $C_{\FEI}$ and $C_{\mon}$ ($C_{71}$). Every construction listed is balanced and monotone.}
+\label{tab:progression}
+\begin{tabular}{@{}llrll@{}}
+\toprule
+Source / Construction & Year & Variables $n$ & Certified Lower Bound & Gain vs.\ Aug 2026 \\
+\midrule
+O'Donnell--Tan~\cite{ODonnellTan2013} & 2013 & --- & $6.278944\dots$ & --- \\
+Hod~\cite{Hod2017} (Const.\ 1) & 2017 & $\to\infty$ & $6.377443\dots$ & --- \\
+Hod~\cite{Hod2017} (Const.\ 3) & 2017 & $\to\infty$ & $6.454784\dots$ & --- \\
+Pre-Aug 2026 $n=17$ witness & 2026 & $17$ & $6.514326913930\dots$ & --- \\
+Numaro ($C_{71}$, $F_{\AG}$)~\cite{Numaro2026} & Aug 2026 & $18$ & $6.521845710923046575\dots$ & baseline \\
+\midrule
+\textbf{$F_{162}$ (1-level injection)} & Nov 2026 & $162$ & $6.521850083658612443\dots$ & $+4.372735 \times 10^{-6}$ \\
+\textbf{$F_{621}$ (4-step spine inj.)} & Nov 2026 & $621$ & $6.521850931662041488\dots$ & $+5.220738 \times 10^{-6}$ \\
+\textbf{$Q_1$ (depth-1 coupled)} & Nov 2026 & $2{,}481$ & $6.521850931662041488\dots$ & $+5.220738 \times 10^{-6}$ \\
+\textbf{$Q_2$ (depth-2 coupled)} & Nov 2026 & $89{,}313$ & $6.521851156735385638\dots$ & $+5.445812 \times 10^{-6}$ \\
+\textbf{$Q_{20}$ (depth-20 coupled)} & Nov 2026 & $9.212 \times 10^{32}$ & $\mathbf{6.521851167347822397\dots}$ & $\mathbf{+5.456424 \times 10^{-6}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Combinatorial Anatomy of the $n=18$ Extremizer on $\mathrm{AG}(2,3)$}
+\label{sec:ag23}
+%======================================================================
+
+We begin by identifying the exact finite-geometric structure underlying the August 2026 $n=18$ extremizer~\cite{Numaro2026}. Identify the $m=9$ core coordinates with the points of the affine plane $\AG(2,3) = \F_3^2 = \{(a,b) : a,b \in \F_3\}$. The $12$ affine lines of $\AG(2,3)$ partition into four parallel classes $P_0, P_1, P_2, P_3$ of three lines each:
+\begin{align*}
+P_0 &= \bigl\{\{(a,c) : a \in \F_3\} : c \in \F_3\bigr\} \quad\text{(columns)}, &
+P_2 &= \bigl\{\{(a,a+c) : a \in \F_3\} : c \in \F_3\bigr\} \quad\text{(slope $+1$)}, \\
+P_1 &= \bigl\{\{(c,b) : b \in \F_3\} : c \in \F_3\bigr\} \quad\text{(rows)}, &
+P_3 &= \bigl\{\{(a,2a+c) : a \in \F_3\} : c \in \F_3\bigr\} \quad\text{(slope $-1$)}.
+\end{align*}
+Set $\mathcal{A} := P_0 \cup P_1$ ($6$ axis-aligned lines) and $\mathcal{B} := P_2 \cup P_3$ ($6$ diagonal lines). Because two lines from distinct parallel classes in $\AG(2,3)$ intersect in a unique point, $(\mathcal{A}, \mathcal{B})$ is a $3$-uniform cross-intersecting pair: $|A \cap B| = 1$ for every $A \in \mathcal{A}$ and $B \in \mathcal{B}$. Moreover, the linear automorphism $M = \bigl(\begin{smallmatrix} 1 & 1 \\ 1 & -1 \end{smallmatrix}\bigr) \in \mathrm{GL}(2,3)$ maps $\mathcal{A}$ bijectively onto $\mathcal{B}$, rendering the pair self-dual.
+
+For $x \in \{-1,+1\}^9$, let $x_+ := \{p \in \F_3^2 : x_p = +1\}$ and $x_- := \{p \in \F_3^2 : x_p = -1\}$. Define the trinary core $L_0\colon \{-1,+1\}^9 \to \{-1,0,+1\}$ by
+\begin{equation}\label{eq:L0}
+L_0(x) := \begin{cases}
++1 & \text{if } x_+ \supseteq A \text{ for some } A \in \mathcal{A}, \\
+-1 & \text{if } x_- \supseteq B \text{ for some } B \in \mathcal{B}, \\
+0  & \text{otherwise.}
+\end{cases}
+\end{equation}
+Cross-intersection guarantees that $x_+ \supseteq A$ and $x_- \supseteq B$ cannot hold simultaneously, so $L_0$ is well-defined and monotone; self-duality under $M$ guarantees $L_0(-Mx) = -L_0(x)$, so $L_0$ is balanced.
+
+\begin{proposition}[Gap-Edge Decomposition and Exact Parameters of $F_{\AG}$]
+\label{prop:ag23}
+Let $L_0$ be defined by~\eqref{eq:L0}. Then:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $|L_0^{-1}(+1)| = |L_0^{-1}(-1)| = 247$, and the $18$-element zero set $L_0^{-1}(0)$ decomposes into $r = 9$ pairwise non-adjacent isolated cube edges $e_j = (u_j, v_j)$ ($j=1,\dots,9$) with $u_j < v_j$. Specifically, for each cell $p_j = (a_j, b_j) \in \F_3^2$, the lower endpoint $u_j$ has $(u_j)_+ = (\F_3 \setminus \{a_j\}) \times (\F_3 \setminus \{b_j\})$ (a $2 \times 2$ subgrid of size $4$) and the upper endpoint $v_j = u_j^{\oplus p_j}$ adds the opposite corner $p_j$ (size $5$). Thus the $9$ edges flip the $9$ distinct coordinates of $\F_3^2$.
+\item Defining the balanced monotone $18$-variable lift $F_{\AG}\colon \{-1,+1\}^{9+9} \to \{-1,+1\}$ by $F_{\AG}(x,y) = L_0(x)$ if $L_0(x) \neq 0$ and $F_{\AG}(x,y) = y_j$ if $x \in e_j$, every core and auxiliary coordinate has exact influence
+\[
+I_{x_p}[F_{\AG}] = \frac{57}{256} \quad (p \in \F_3^2), \qquad
+I_{y_j}[F_{\AG}] = \frac{1}{256} \quad (j \in [9]), \qquad
+I[F_{\AG}] = \frac{261}{128} = 2.0390625.
+\]
+\item The core Fourier spectrum satisfies $\sum_{S} \widehat{L_0}(S)^2 = 494/512$, and
+\[
+H[F_{\AG}] = H[L_0] + \frac{9}{16} = 6.7766053090059780825\dots,
+\qquad
+\frac{H[F_{\AG}]}{I[F_{\AG}]-1} = 6.5218457109230465756\dots
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (i), an input $x$ satisfies $L_0(x) = 0$ if and only if $x_+$ contains no line in $\mathcal{A}$ and hits every line in $\mathcal{B}$. Applying $M^{-1}$ (which swaps $\mathcal{A} = P_0 \cup P_1$ and $\mathcal{B} = P_2 \cup P_3$), the transformed set $S' := M^{-1}(x_+)$ hits all $3$ rows and all $3$ columns while containing no diagonal. In $\F_3^2$, the $3! = 6$ permutation matrices (one point in each row and column) are precisely the $6$ diagonals in $P_2 \cup P_3$. Thus $|S'| \neq 3$ (a $3$-element transversal of rows and columns is a permutation matrix, hence a diagonal). If $|S'| = 4$, its row-count and column-count vectors are both permutations of $(2,1,1)$; let $r_0$ be the unique row of size $2$ and $c_0$ the unique column of size $2$. If $(r_0, c_0) \in S'$, then $S' \setminus \{(r_0, c_0)\}$ has one point in every row and column, forming a diagonal (contradiction). Hence $(r_0, c_0) \notin S'$, forcing $S'$ to consist uniquely of the $4$ points on row $r_0$ and column $c_0$ other than $(r_0, c_0)$. Applying $M$ maps $S'$ to the $4$ points on the two diagonals through $p := M(r_0, c_0) = (a,b)$ other than $p$, which is precisely the $2 \times 2$ subgrid $S_p = (\F_3\setminus\{a\})\times(\F_3\setminus\{b\})$. Adding $p$ itself gives $S_p \cup \{p\}$ of size $5$, which still contains no row or column; adding any other point completes a row or column (giving $L_0 = +1$). By self-duality $x \mapsto -Mx$, the subsets $x_+$ of size $\ge 5$ with $L_0(x)=0$ are precisely the $9$ sets $S_p \cup \{p\}$. Thus $L_0^{-1}(0)$ consists of the $9$ edges $e_p = (u_p, u_p^{\oplus p})$ ($p \in \F_3^2$). For $p \neq q$, $|S_p \triangle S_q| \ge 4$, while $|(S_p \cup \{p\}) \triangle S_q| \ge 3$ and $|(S_p \cup \{p\}) \triangle (S_q \cup \{q\})| \ge 2$ (and cannot equal $1$ since both have size $5$), so the $9$ edges are pairwise non-adjacent. Counting gives $|L_0^{-1}(\pm 1)| = (512 - 18)/2 = 247$.
+
+For (ii), $y_j$ is pivotal precisely when $x \in e_j$, giving $I_{y_j}[F_{\AG}] = 2/512 = 1/256$. By $\mathrm{AGL}(2,3)$-transitivity on points preserving $\{\mathcal{A},\mathcal{B}\}$, all $9$ core influences $I_{x_p}[F_{\AG}]$ are equal; exact enumeration on the $512$-element cube (verified by \texttt{certify\_fei\_record.py}) gives $I_{x_p}[F_{\AG}] = 57/256$, hence $I[F_{\AG}] = 9 \cdot \frac{57}{256} + 9 \cdot \frac{1}{256} = \frac{522}{256} = \frac{261}{128}$.
+
+For (iii), Parseval's identity gives $\sum_S \widehat{L_0}(S)^2 = \E[L_0^2] = 494/512$. Since $F_{\AG}(x,y) = L_0(x) + \sum_{j=1}^9 \Ind_{e_j}(x)\,y_j$, the Fourier coefficients with $y$-support $\{y_j\}$ equal $\widehat{\Ind_{e_j}}(S)$, which has magnitude $2^{-8}$ on the $2^8$ subsets $S \not\ni p_j$ and $0$ otherwise. Each edge contributes $-2^8 \cdot 2^{-16}\log_2(2^{-16}) = 16/256 = 1/16$ bits, so $H[F_{\AG}] = H[L_0] + 9/16$.
+\end{proof}
+
+\begin{remark}[Computational Robustness of $F_{\AG}$ as a Base Extremizer]
+Before developing our injection theorem, we probed alternative finite geometries and hypergraph families ($4 \times 4$ Sudoku $12$-vs-$12$, $\AG(2,4)$ $2$-vs-$2$, all $210$ $(4,4)$-bicliques of $2$-planes in $\F_2^4$, $\mathrm{PG}(2,3)$, cyclic difference pairs on $\mathbb{Z}_m$ for $m \le 14$, and simulated annealing over cross-intersecting hypergraphs for $m \in \{9,\dots,13\}$), as well as $M$-symmetric biased compositions and all $2^9 = 512$ edge-sign assignments on $\AG(2,3)$. None exceeded $F_{\AG}$'s baseline ratio $6.5218457\dots$, and the all-monotone sign pattern was uniquely optimal among all $512$ sign choices.
+\end{remark}
+
+%======================================================================
+\section{Universal Single-Variable Fixing and Edge-Gap Injection Theorem}
+\label{sec:theorem}
+%======================================================================
+
+The key insight for surpassing~\eqref{eq:OT} on $F_{\AG}$ itself is that monotonicity on an isolated gap edge $e_j = (u_j, v_j)$ ($u_j < v_j$) does \emph{not} force both endpoints to evaluate the same balanced function $G$. Instead, we may fix a single input $z_0$ of a balanced monotone function $G(z_0, z')$ to $-1$ on $u_j$ and to $+1$ on $v_j$. Because $G$ is monotone, $G(-1, z') \le G(+1, z')$ pointwise, preserving strict monotonicity while transferring Fourier weight $\mu = I_{z_0}[G]$ from the auxiliary sector into the core spectrum $L_0 + \mu\Delta$.
+
+\begin{theorem}[Universal Single-Variable Fixing \& Edge-Gap Injection]
+\label{thm:injection}
+Let $L_0\colon \{-1,+1\}^m \to \{-1,0,+1\}$ be any balanced monotone trinary function whose zero set $L_0^{-1}(0)$ is a disjoint union of $r \ge 1$ pairwise non-adjacent (isolated) cube edges $e_j = (u_j, v_j)$ with $u_j < v_j$ differing in coordinate $b_j \in [m]$. Let $F_{\base}\colon \{-1,+1\}^{m+r} \to \{-1,+1\}$ be its $r$-auxiliary-variable lift ($F_{\base}(x,y)=y_j$ on $e_j$, and $L_0(x)$ otherwise).
+
+Let $G(z_0, z')\colon \{-1,+1\}^{1+k} \to \{-1,+1\}$ be any balanced monotone Boolean function, and define its single-variable restrictions
+\[
+G_-(z') := G(-1, z'), \qquad G_+(z') := G(+1, z'),
+\]
+with $\mu := I_{z_0}[G] = \widehat{G}(\{z_0\}) = \E[G_+] = -\E[G_-] \in [0, 1]$. Define $F_{\inj}\colon \{-1,+1\}^{m + rk} \to \{-1,+1\}$ on \emph{disjoint} auxiliary variable blocks $z^{(1)}, \dots, z^{(r)} \in \{-1,+1\}^k$ by
+\begin{equation}\label{eq:Finj}
+F_{\inj}\bigl(x, z^{(1)}, \dots, z^{(r)}\bigr) := \begin{cases}
+L_0(x) & \text{if } L_0(x) \in \{-1,+1\}, \\
+G_-(z^{(j)}) & \text{if } x = u_j, \\
+G_+(z^{(j)}) & \text{if } x = v_j.
+\end{cases}
+\end{equation}
+Let $c_b := |\{j \in [r] : b_j = b\}|$ for $b \in [m]$, and let $\Delta := \sum_{j=1}^r (\Ind_{v_j} - \Ind_{u_j})\colon \{-1,+1\}^m \to \{-1,0,+1\}$. Then:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item \textbf{Strict Monotonicity and Exact Balance:} $F_{\inj}$ is balanced and monotone.
+\item \textbf{Exact Coordinate-Influence Shift and Zero Total-Influence Penalty:} For every core coordinate $b \in [m]$ and every auxiliary block $j \in [r]$,
+\begin{equation}\label{eq:coord_inf}
+I_{x_b}[F_{\inj}] = I_{x_b}[F_{\base}] + \frac{2 c_b}{2^m}\mu,
+\qquad
+\sum_{a=1}^k I_{z^{(j)}_a}[F_{\inj}] = \frac{2}{2^m}\bigl(I[G] - \mu\bigr).
+\end{equation}
+Summing over all $m + rk$ coordinates, the $\pm \frac{2r}{2^m}\mu$ shifts cancel identically:
+\begin{equation}\label{eq:tot_inf}
+I[F_{\inj}] = I[F_{\base}] + \frac{2r}{2^m}\bigl(I[G] - 1\bigr).
+\end{equation}
+\item \textbf{Exact Fourier Spectral Entropy and Net Bonus:}
+\begin{equation}\label{eq:entropy}
+H[F_{\inj}] = H[F_{\base}] + \frac{2r}{2^m} H[G] + \Delta H_{\net}(\mu),
+\end{equation}
+where the exact net entropy bonus over O'Donnell--Tan composition is
+\begin{equation}\label{eq:dHnet}
+\Delta H_{\net}(\mu) := \bigl(H[L_0 + \mu\Delta] - H[L_0]\bigr) - \frac{2r}{2^m}\,\mu^2\left(2(m-1) + \log_2 \frac{1}{\mu^2}\right)
+\end{equation}
+(with the convention $0\log_2(1/0) = 0$ at $\mu = 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (1): Monotonicity and balance.}
+Since $L_0$ and $G$ are balanced, $\E[G_-] + \E[G_+] = 2\E[G] = 0$, so
+\[
+\E[F_{\inj}] = \E[L_0] + \frac{1}{2^m}\sum_{j=1}^r \bigl(\E[G_-] + \E[G_+]\bigr) = 0.
+\]
+For monotonicity, consider any single-coordinate increase. If an auxiliary coordinate $z^{(j)}_a$ increases from $-1$ to $+1$, then $F_{\inj}$ is unchanged outside $x \in \{u_j, v_j\}$ and equals $G_-(z^{(j)})$ or $G_+(z^{(j)})$ on $\{u_j, v_j\}$, both of which are monotone because $G$ is monotone. If a core coordinate $x_b$ increases from $-1$ to $+1$ along an edge $x < y = x^{\oplus b}$:
+\begin{itemize}[leftmargin=1.8em]
+\item If $L_0(x) = -1$ or $L_0(y) = +1$, then $F_{\inj}(x, z) \le F_{\inj}(y, z)$ trivially since $F_{\inj} \in \{-1,+1\}$.
+\item If $L_0(x) = +1$ (resp.\ $L_0(y) = -1$), monotonicity of $L_0$ forces $L_0(y) = +1$ (resp.\ $L_0(x) = -1$), so $F_{\inj}(x,z) = F_{\inj}(y,z)$.
+\item If $L_0(x) = L_0(y) = 0$, isolation of the gap edges forces $(x,y) = (u_j, v_j)$ for a unique $j \in [r]$. Both endpoints evaluate on the \emph{same} auxiliary block $z^{(j)}$, so $F_{\inj}(u_j, z) = G(-1, z^{(j)}) \le G(+1, z^{(j)}) = F_{\inj}(v_j, z)$ by monotonicity of $G$ in $z_0$.
+\end{itemize}
+
+\emph{Part (2): Exact coordinate and total influences.}
+For any auxiliary coordinate $z^{(j)}_a$, $F_{\inj}$ depends on $z^{(j)}_a$ only when $x \in \{u_j, v_j\}$, where $x=u_j$ and $x=v_j$ occur with equal probability $2^{-m}$ each; averaging over $(x, z^{(j)}) \in \{u_j, v_j\} \times \{-1,+1\}^k$ is identical to evaluating $G(z_0, z')$ uniformly on $\{-1,+1\}^{1+k}$, so $I_{z^{(j)}_a}[F_{\inj}] = \frac{2}{2^m} I_{z'_a}[G]$. Summing over $a \in [k]$ gives $\sum_{a=1}^k I_{z^{(j)}_a}[F_{\inj}] = \frac{2}{2^m}(I[G] - I_{z_0}[G]) = \frac{2}{2^m}(I[G] - \mu)$.
+
+Now fix a core coordinate $b \in [m]$ and partition $\{-1,+1\}^m$ into $2^{m-1}$ edges $e = (x, y)$ with $y = x^{\oplus b}$ and $x < y$. Notice that $F_{\inj}$ and $F_{\base}$ agree outside $L_0^{-1}(0)$, so we compare their flip probabilities $\Pr_z[F(x,z) \neq F(y,z)]$ only on edges $e = (x,y)$ intersecting $L_0^{-1}(0)$:
+\begin{itemize}[leftmargin=1.8em]
+\item If $e = (u_j, v_j)$ is itself a gap edge (so $b = b_j$): in $F_{\base}$, both endpoints output $y_j$, so the flip probability is $0$. In $F_{\inj}$, the endpoints output $G_-(z^{(j)}) \le G_+(z^{(j)})$, so the flip probability is $\Pr[G_-(z^{(j)}) \neq G_+(z^{(j)})] = I_{z_0}[G] = \mu$. Each such edge increases $I_{x_b}$ by $\frac{1}{2^{m-1}} \mu = \frac{2}{2^m}\mu$.
+\item If $e$ is not a gap edge, then $e$ meets at most one gap vertex (by isolation of gap edges). Consider a gap edge $e_j = (u_j, v_j)$ with $b_j \neq b$. Because $u_j$ and $v_j$ differ only in coordinate $b_j$, they have the \emph{exact same bit} $(u_j)_b = (v_j)_b =: \sigma \in \{-1,+1\}$. Suppose $\sigma = -1$; then both $u_j^{\oplus b} > u_j$ and $v_j^{\oplus b} > v_j$ lie outside $L_0^{-1}(0)$, so monotonicity of $L_0$ forces $L_0(u_j^{\oplus b}) = L_0(v_j^{\oplus b}) = +1$. Comparing $F_{\inj}$ against $F_{\base}$ on these two parallel $b$-edges:
+\begin{align*}
+\Pr[G_- \neq +1] - \Pr[y_j \neq +1] &= \frac{1 - \E[G_-]}{2} - \frac{1}{2} = +\frac{\mu}{2}, \\
+\Pr[G_+ \neq +1] - \Pr[y_j \neq +1] &= \frac{1 - \E[G_+]}{2} - \frac{1}{2} = -\frac{\mu}{2}.
+\end{align*}
+The shifts $+\mu/2$ and $-\mu/2$ cancel \emph{identically}! Symmetrically, if $\sigma = +1$, then $L_0(u_j^{\oplus b}) = L_0(v_j^{\oplus b}) = -1$, and the shifts $-\mu/2$ and $+\mu/2$ again cancel identically.
+\end{itemize}
+Summing over all $j \in [r]$ yields $I_{x_b}[F_{\inj}] = I_{x_b}[F_{\base}] + \frac{2c_b}{2^m}\mu$, proving~\eqref{eq:coord_inf}. Since $\sum_{b=1}^m c_b = r$ and $I_{y_j}[F_{\base}] = 2/2^m$ for each $j \in [r]$, summing~\eqref{eq:coord_inf} over all coordinates gives
+\[
+I[F_{\inj}] = \left(I[F_{\base}] - \frac{2r}{2^m} + \frac{2r}{2^m}\mu\right) + \frac{2r}{2^m}\bigl(I[G] - \mu\bigr) = I[F_{\base}] + \frac{2r}{2^m}\bigl(I[G] - 1\bigr).
+\]
+
+\emph{Part (3): Exact Fourier spectral entropy.}
+Write $G(z_0, z') = s(z') + z_0 d(z')$, where $s(z') = \frac{1}{2}(G_+(z') + G_-(z'))$ and $d(z') = \frac{1}{2}(G_+(z') - G_-(z'))$. Then for every $T \subseteq [k]$,
+\[
+\widehat{s}(T) = \widehat{G}(T), \qquad \widehat{d}(T) = \widehat{G}(T \cup \{z_0\}),
+\]
+with $\widehat{s}(\emptyset) = \widehat{G}(\emptyset) = 0$ and $\widehat{d}(\emptyset) = \widehat{G}(\{z_0\}) = \mu$. Since $G_- = s - d$ and $G_+ = s + d$, equation~\eqref{eq:Finj} expands identically as
+\begin{equation}\label{eq:decomp}
+F_{\inj}\bigl(x, z^{(1)}, \dots, z^{(r)}\bigr) = L_0(x) + \sum_{j=1}^r \Bigl[\Ind_{e_j}(x)\,s(z^{(j)}) + \bigl(\Ind_{v_j}(x) - \Ind_{u_j}(x)\bigr)\,d(z^{(j)})\Bigr].
+\end{equation}
+Because the auxiliary blocks $z^{(1)}, \dots, z^{(r)}$ are pairwise disjoint, every Fourier coefficient $\widehat{F_{\inj}}(S, T_1, \dots, T_r)$ ($S \subseteq [m]$, $T_j \subseteq [k]$) falls into one of three sectors:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item \emph{At least two $T_j$ are non-empty:} $\widehat{F_{\inj}}(S, T_1, \dots, T_r) = 0$.
+\item \emph{Core-only sector ($T_1 = \dots = T_r = \emptyset$):} Since $\widehat{s}(\emptyset) = 0$ and $\widehat{d}(\emptyset) = \mu$,
+\[
+\widehat{F_{\inj}}(S, \emptyset, \dots, \emptyset) = \widehat{L_0}(S) + \mu \sum_{j=1}^r \widehat{\Ind_{v_j} - \Ind_{u_j}}(S) = \widehat{L_0 + \mu\Delta}(S),
+\]
+contributing exactly $H[L_0 + \mu\Delta]$ to $H[F_{\inj}]$.
+\item \emph{Single non-empty block ($T_j = T \neq \emptyset$ for a unique $j$):} Here
+\[
+\widehat{F_{\inj}}(S, \emptyset, \dots, T, \dots, \emptyset) = \widehat{\Ind_{e_j}}(S)\,\widehat{s}(T) + \widehat{\Ind_{v_j} - \Ind_{u_j}}(S)\,\widehat{d}(T).
+\]
+Because $v_j = u_j^{\oplus b_j}$ with $(u_j)_{b_j} = -1$ and $(v_j)_{b_j} = +1$, we have $\chi_S(v_j) = \chi_S(u_j)$ if $b_j \notin S$ and $\chi_S(v_j) = -\chi_S(u_j)$ if $b_j \in S$. Consequently,
+\[
+\widehat{\Ind_{e_j}}(S) = 2^{-(m-1)}\chi_S(u_j)\,\Ind[b_j \notin S],
+\qquad
+\widehat{\Ind_{v_j} - \Ind_{u_j}}(S) = 2^{-(m-1)}\chi_S(v_j)\,\Ind[b_j \in S].
+\]
+Crucially, these two transforms have \emph{disjoint Fourier supports} ($\{S : b_j \notin S\}$ vs.\ $\{S : b_j \in S\}$), each of size $2^{m-1}$ and flat of magnitude $2^{-(m-1)}$. Hence for each $T \neq \emptyset$, the $2^m$ characters $S \subseteq [m]$ split into $2^{m-1}$ characters of squared weight $2^{-2(m-1)}\widehat{G}(T)^2$ and $2^{m-1}$ characters of squared weight $2^{-2(m-1)}\widehat{G}(T \cup \{z_0\})^2$.
+\end{enumerate}
+For any $w \ge 0$, $2^{m-1}$ equal weights of size $2^{-2(m-1)}w$ contribute
+\[
+-2^{m-1}\cdot 2^{-2(m-1)}w \log_2\bigl(2^{-2(m-1)}w\bigr) = \frac{2}{2^m}\bigl(2(m-1)w - w\log_2 w\bigr)
+\]
+to the entropy. Summing over all $U \subseteq \{z_0\} \cup [k]$ with $U \notin \{\emptyset, \{z_0\}\}$, Parseval's identity gives $\sum_{U \notin \{\emptyset,\{z_0\}\}} \widehat{G}(U)^2 = 1 - \mu^2$ and $-\sum_{U \notin \{\emptyset,\{z_0\}\}} \widehat{G}(U)^2 \log_2 \widehat{G}(U)^2 = H[G] - \mu^2 \log_2(1/\mu^2)$. Thus each edge $j \in [r]$ contributes
+\[
+\frac{2}{2^m}\left[2(m-1)(1-\mu^2) + H[G] - \mu^2\log_2\frac{1}{\mu^2}\right]
+= \frac{4(m-1)}{2^m} + \frac{2}{2^m}H[G] - \frac{2}{2^m}\mu^2\left(2(m-1) + \log_2\frac{1}{\mu^2}\right).
+\]
+Meanwhile, $F_{\base}(x,y) = L_0(x) + \sum_{j=1}^r \Ind_{e_j}(x)\,y_j$ satisfies $H[F_{\base}] = H[L_0] + \frac{4r(m-1)}{2^m}$. Adding sector~(b) and summing sector~(c) over $j=1,\dots,r$ gives~\eqref{eq:entropy}--\eqref{eq:dHnet}.
+\end{proof}
+
+Notice that Theorem~\ref{thm:injection} requires \emph{no} Hamming-weight restriction on the isolated gap edges $e_j = (u_j, v_j)$, and allows multiple gap edges to flip the same core bit ($c_b \ge 2$). It yields an immediate first-order criterion to beat O'Donnell--Tan's composition ceiling~\eqref{eq:OT}.
+
+\begin{corollary}[First-Order Sufficient Condition to Beat O'Donnell--Tan]
+\label{cor:first_order}
+Suppose $\supp(\widehat{\Delta}) \subseteq \supp(\widehat{L_0})$ and
+\[
+\alpha := \left.\frac{d}{d\mu} H[L_0 + \mu\Delta]\right|_{\mu=0}
+= -2 \sum_{S : \widehat{L_0}(S) \neq 0} \widehat{L_0}(S)\widehat{\Delta}(S)\left(\log_2 \widehat{L_0}(S)^2 + \frac{1}{\ln 2}\right) > 0.
+\]
+Then $\Delta H_{\net}(\mu) = \alpha\mu - O(\mu^2\log(1/\mu)) > 0$ for all sufficiently small $\mu > 0$. Consequently, whenever $G$ is a balanced monotone function with $H[G]/(I[G]-1) \ge H[F_{\base}]/(I[F_{\base}]-1)$ and a coordinate $z_0$ of sufficiently small positive influence $\mu = I_{z_0}[G]$, the injected function $F_{\inj}$ satisfies
+\[
+\frac{H[F_{\inj}]}{I[F_{\inj}] - 1} > \frac{H[F_{\base}]}{I[F_{\base}] - 1}.
+\]
+\end{corollary}
+
+\begin{proof}
+Since $\supp(\widehat{\Delta}) \subseteq \supp(\widehat{L_0})$, every term $-c_S(\mu)^2\log_2 c_S(\mu)^2$ with $c_S(\mu) = \widehat{L_0}(S) + \mu\widehat{\Delta}(S)$ is smooth in a neighborhood of $\mu = 0$, giving $H[L_0+\mu\Delta] - H[L_0] = \alpha\mu + O(\mu^2)$. The subtracted term in~\eqref{eq:dHnet} is $O(\mu^2\log(1/\mu))$, so $\Delta H_{\net}(\mu) > 0$ for small $\mu > 0$. Setting $C_0 := H[F_{\base}]/(I[F_{\base}]-1)$, equations~\eqref{eq:tot_inf} and~\eqref{eq:entropy} give
+\[
+H[F_{\inj}] - C_0\bigl(I[F_{\inj}]-1\bigr)
+= \frac{2r}{2^m}\Bigl(H[G] - C_0\bigl(I[G]-1\bigr)\Bigr) + \Delta H_{\net}(\mu) > 0. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Why Disjoint Auxiliary Blocks Are Strictly Essential]
+\label{rem:disjoint}
+One might attempt to reduce the variable count $m + rk$ of $F_{\inj}$ to $m + k$ by sharing a single auxiliary block $z' \in \{-1,+1\}^k$ across all $r$ gap edges. Sharing $z'$ preserves monotonicity, exact balance, and total influence $I[F_{\mathrm{shared}}] = I[F_{\inj}]$ identically (the proof of Parts~(1) and~(2) never invokes disjointness across distinct edges). However, in Part~(3), sharing $z'$ collapses the $r$ orthogonal blocks in~\eqref{eq:decomp} onto the \emph{same} characters $\chi_S(x)\chi_T(z')$ ($T \neq \emptyset$):
+\[
+\widehat{F_{\mathrm{shared}}}(S, T) = \widehat{s}(T)\sum_{j=1}^r \widehat{\Ind_{e_j}}(S) + \widehat{d}(T)\sum_{j=1}^r \widehat{\Ind_{v_j} - \Ind_{u_j}}(S).
+\]
+By Parseval's identity, total spectral mass $\sum_S |\widehat{F_{\mathrm{shared}}}(S,T)|^2$ is preserved, while constructive/destructive interference across the $r$ edges concentrates that mass onto fewer characters (or uneven magnitudes), \emph{strictly reducing} entropy by strict concavity of $t \mapsto -t\log_2 t$. Indeed, on our explicit $m=5$, $2$-edge ($c_2=2$), $G = \Maj_3 \circ_1 \Maj_3$ test case in Section~\ref{sec:verify}, sharing $z'$ keeps $I = 63/32$ identical while losing exactly $15/64 = 0.234375$ bits of spectral entropy. Thus disjoint auxiliary blocks are indispensable.
+\end{remark}
+
+%======================================================================
+\section{Certified Explicit Monotone Constructions and Verification}
+\label{sec:constructions}
+%======================================================================
+
+We now specialize Theorem~\ref{thm:injection} and Corollary~\ref{cor:first_order} to the $\AG(2,3)$ core $L_0$ of Proposition~\ref{prop:ag23} ($m=9$, $r=9$, $I_{\AG} = 261/128$). Exhaustive exact integer Walsh--Hadamard evaluation over all $512$ characters verifies that $\supp(\widehat{\Delta}) \subseteq \supp(\widehat{L_0})$ holds with zero violations ($46$ zeros of $\widehat{L_0}$, $118$ zeros of $\widehat{\Delta}$), and yields a strictly positive first derivative at $\mu = 0$:
+\[
+\alpha = \left.\frac{d}{d\mu}H[L_0 + \mu\Delta]\right|_{\mu=0} = +0.00448940020500630629\dots > 0.
+\]
+Maximizing the smooth univariate function $\Delta H_{\net}(\mu)$ over $\mu > 0$ gives its unique continuous global maximum at
+\[
+\mu^* = 0.00271329544224399464\dots, \qquad
+\Delta H_{\net}(\mu^*) = 5.7170152151767118\dots \times 10^{-6},
+\]
+which determines the exact continuous $1$-variable fixing ceiling on $\AG(2,3)$:
+\[
+C_{\ceil} := \frac{H[F_{\AG}] + \Delta H_{\net}(\mu^*)}{I[F_{\AG}] - 1} = 6.5218512130128777\dots
+\qquad (+5.502090 \times 10^{-6}\text{ over }C_{\base}).
+\]
+
+To construct explicit finite balanced monotone functions whose fixed-variable influence $\mu$ closely approaches $\mu^*$ while keeping $I[G]$ small, we combine Theorem~\ref{thm:injection} with standard single-variable composition~\cite{ODonnellTan2013}.
+
+\begin{lemma}[Single-Variable Spine Composition]
+\label{lem:spine}
+Let $A(x_0, x')$ and $B(y)$ be balanced Boolean functions on disjoint variable sets, and set $C(x', y) := A(B(y), x')$. Then $C$ is balanced (and monotone if $A, B$ are monotone), and:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $I_{y_j}[C] = I_{x_0}[A]\cdot I_{y_j}[B]$ for every coordinate $y_j$ of $B$;
+\item $I[C] - 1 = (I[A] - 1) + I_{x_0}[A]\,(I[B] - 1)$;
+\item $H[C] = H[A] + I_{x_0}[A]\,H[B]$.
+\end{enumerate}
+In particular, stacking $d$ copies of a balanced monotone function $A$ along a single coordinate $x_0$ of influence $p = I_{x_0}[A]$ (with all other inputs left as fresh dictators) produces a balanced monotone \emph{$d$-step spine} $A^{(d)}$ whose bottom leaf has exact influence $p^d$, with $I[A^{(d)}] - 1 = S_d\,(I[A]-1)$ and $H[A^{(d)}] = S_d\,H[A]$, where $S_d := \sum_{j=0}^{d-1} p^j$.
+\end{lemma}
+
+\begin{proof}
+Because $B$ is balanced, $\widehat{B}(\emptyset) = 0$ and $\widehat{C}(S', T) = \widehat{A}(S')\Ind[T=\emptyset] + \widehat{A}(S' \cup \{x_0\})\widehat{B}(T)\Ind[T \neq \emptyset]$. Since $\sum_{S'} \widehat{A}(S' \cup \{x_0\})^2 = I_{x_0}[A]$ and the blocks for distinct $T \neq \emptyset$ are orthogonal, identities (i)--(iii) follow directly from Parseval's identity and the product structure of $\widehat{C}(S',T)^2$ (see also~\cite{ODonnellTan2013}). Induction on $d$ gives the $d$-step spine formulas.
+\end{proof}
+
+\subsection{Three Explicit Finite Monotone Constructions}
+Applying Theorem~\ref{thm:injection} and Lemma~\ref{lem:spine} to $F_{\AG}$ yields a hierarchy of explicit finite balanced monotone functions:
+
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Construction 1 ($F_{162}$, $n(F_{162}) = 162$):}
+Set $G = F_{\AG}$ and fix a single gap-edge auxiliary variable $z_0 = y_1$ ($\mu = I_{y_1}[F_{\AG}] = 1/256 = 0.00390625$, leaving $k = 17$ variables). Injecting $(G_-, G_+)$ on $9$ disjoint blocks into all $9$ gap edges of an outer $F_{\AG}$ yields a balanced monotone function on $n(F_{162}) = 9 + 9 \times 17 = 162$ variables with exact influence
+\[
+I[F_{162}] = \frac{261}{128} + \frac{9}{256}\cdot\frac{133}{128} = \frac{68{,}013}{32{,}768} = 2.075592041015625,
+\]
+net entropy bonus $\Delta H_{\net}(1/256) = 4.7032795721135497\dots \times 10^{-6}$, and certified ratio
+\[
+C(F_{162}) := \frac{H[F_{162}]}{I[F_{162}]-1} = 6.521850083658612443633672199029\dots
+\]
+
+\item \textbf{Construction 2 ($F_{621}$, $n(F_{621}) = 621$):}
+Form the $4$-step core spine $G_4 := F_{\AG}^{(4)}$ by stacking $4$ copies of $F_{\AG}$ along one core variable $x_0$ ($p_0 = 57/256$), which uses $18 + 3 \times 17 = 69$ variables. By Lemma~\ref{lem:spine}, its bottom leaf $z_{\mathrm{leaf}}$ has exact influence
+\[
+\mu_4 = \left(\frac{57}{256}\right)^4 = \frac{10{,}556{,}001}{4{,}294{,}967{,}296} \approx 0.00245776051,
+\]
+remarkably close to $\mu^* \approx 0.00271330$, while $S_4 = \sum_{j=0}^3 (57/256)^j$ keeps $I[G_4] \approx 2.3334$ small. Injecting $(G_4^-, G_4^+)$ (fixing $z_{\mathrm{leaf}}$ to $\pm 1$, leaving $k = 68$ variables) into all $9$ gap edges of an outer $F_{\AG}$ gives $F_{621}$ on $n(F_{621}) = 9 + 9 \times 68 = 621$ variables, with exact rational influence
+\[
+I[F_{621}] = \frac{1{,}146{,}757{,}521{,}141}{549{,}755{,}813{,}888} \approx 2.085939779392,
+\]
+$\Delta H_{\net}(\mu_4) = 5.6694081523989179\dots \times 10^{-6}$, and certified ratio
+\[
+C(F_{621}) = 6.521850931662041488586443410604\dots
+\]
+
+\item \textbf{Construction 3 (Finite Coupled Spine Sequence $\{Q_t\}_{t \ge 0}$):}
+In $F_{621}$, the injected subtrees $G_4$ themselves receive no gap-edge bonus, diluting $\Delta H_{\net}(\mu_4)$ by the denominator $I[F_{621}]-1$ relative to $I[F_{\AG}]-1$. We eliminate this dilution recursively. Set $Q_0 := G_4$ ($n(Q_0) = 69$, $\mu_0 = (57/256)^4$). For each $t \ge 1$, let $A_t$ be obtained from $F_{\AG}$ by injecting independent copies of $(Q_{t-1}^-, Q_{t-1}^+)$ into all $9$ gap edges (fixing $Q_{t-1}$'s designated leaf variable $z_{\mathrm{leaf}}$ of influence $\mu_{t-1}$). By Theorem~\ref{thm:injection}(2), since each of the $9$ core bits of $\AG(2,3)$ is flipped by $c_b = 1$ gap edge, every core coordinate of $A_t$ has exact influence
+\[
+p_t := I_{x_0}[A_t] = \frac{57 + \mu_{t-1}}{256}.
+\]
+Now define $Q_t := A_t^{(4)}$ to be the $4$-step core spine of $A_t$ along $x_0$ (with its $8$ non-spine core inputs at each of the $4$ nodes left as fresh dictators and its bottom link serving as the new designated leaf $z_{\mathrm{leaf}}$). Because the $4$ spine nodes share $3$ internal links ($4 \times 8 + 1 = 33$ external core variables) and carry $4 \times 9 = 36$ disjoint injected blocks of $n(Q_{t-1}) - 1$ variables each, the exact variable count satisfies
+\[
+n(Q_0) = 69, \qquad n(Q_t) = 33 + 36\bigl(n(Q_{t-1}) - 1\bigr) = 36\,n(Q_{t-1}) - 3.
+\]
+In particular,
+\begin{align*}
+n(Q_1) &= 2{,}481, \qquad n(Q_2) = 89{,}313, \qquad n(Q_3) = 3{,}215{,}265, \\
+n(Q_{20}) &= 921{,}211{,}337{,}934{,}031{,}044{,}903{,}637{,}042{,}728{,}609 \approx 9.212 \times 10^{32}.
+\end{align*}
+By Theorem~\ref{thm:injection} and Lemma~\ref{lem:spine}, setting $S_t := 1 + p_t + p_t^2 + p_t^3$, the exact coupled recurrences for all $t \ge 1$ are
+\begin{align}
+\mu_t &= p_t^4 = \left(\frac{57 + \mu_{t-1}}{256}\right)^4, \label{eq:mu_rec} \\
+I[Q_t] - 1 &= S_t\left((I[F_{\AG}] - 1) + \frac{9}{256}\bigl(I[Q_{t-1}] - 1\bigr)\right), \label{eq:I_rec} \\
+H[Q_t] &= S_t\left(H[F_{\AG}] + \Delta H_{\net}(\mu_{t-1}) + \frac{9}{256} H[Q_{t-1}]\right). \label{eq:H_rec}
+\end{align}
+\end{enumerate}
+
+Notice that $Q_1 = F_{621}^{(4)}$ is a $4$-step spine of $F_{621}$ nodes, so the factor $S_1$ cancels identically in $C(Q_1) = C(F_{621})$ while lifting the leaf influence from $\mu_0$ to $\mu_1$. Crucially, every finite $Q_t$ ($t \ge 1$) is an explicit finite balanced monotone Boolean function, so~\eqref{eq:OT} yields $C_{\FEI} \ge C_{\mon} \ge H[Q_t]/(I[Q_t]-1)$ directly without invoking any limiting argument.
+
+\subsection{Fixed-Point Convergence and Certified Enclosure}
+Let $\phi(\mu) := ((57 + \mu)/256)^4$ and $g(\mu) := \phi(\mu) - \mu$. On $[0, 1]$, $g'(\mu) = \frac{4}{256}((57+\mu)/256)^3 - 1 \le -0.9998 < 0$, so $\phi$ is a strict contraction with contraction factor $\phi'(\mu_*) \approx 1.725 \times 10^{-4}$ and a unique fixed point $\mu_* = 0.00245818450861937267\dots$. Because $\mu_0 < \mu_*$ and $\phi$ is increasing, $\mu_t \uparrow \mu_*$ geometrically; by $t=20$, $\mu_{20}$ agrees with $\mu_*$ to more than $81$ decimal digits ($|\mu_* - \mu_{20}| \approx 2.31 \times 10^{-82}$). Furthermore, $\rho_* := \frac{9}{256} S_* \approx 0.045115 < 1$, so~\eqref{eq:I_rec}--\eqref{eq:H_rec} converge geometrically to finite fixed points $(I_* - 1, H_*)$ in which both $S_*$ and $(1 - \rho_*)$ cancel identically:
+\[
+C_* := \lim_{t \to \infty} \frac{H[Q_t]}{I[Q_t] - 1} = \frac{H[F_{\AG}] + \Delta H_{\net}(\mu_*)}{I[F_{\AG}] - 1} = 6.521851167347822397084357798334755\dots
+\]
+At $t=20$, $C(Q_{20})$ already agrees with $C_*$ to $32$ decimal digits ($C_* - C(Q_{20}) \approx 6.36 \times 10^{-33}$), proving Theorem~\ref{thm:main} and capturing $99.17\%$ of the continuous $1$-variable fixing ceiling $C_{\ceil}$ on $\AG(2,3)$. Table~\ref{tab:certified} compiles all certified values (equations~\eqref{eq:mu_rec}--\eqref{eq:H_rec}).
+
+\begin{table}[ht]
+\centering
+\caption{Exact parameters and $100$-digit \texttt{mpmath.iv} certified lower bounds for the $\AG(2,3)$ hierarchy (truncated downward for guaranteed lower bounds; $C_{\ceil}$ is the continuous $1$-variable fixing ceiling on $\AG(2,3)$).}
+\label{tab:certified}
+\begin{tabular}{@{}lrll@{}}
+\toprule
+Construction & Variables $n$ & Leaf $\mu$ & Certified Value / Lower Bound \\
+\midrule
+$F_{\AG}$ (baseline) & $18$ & $0$ & $6.521845710923046575658\dots$ \\
+$F_{162}$ & $162$ & $1/256 = 0.00390625$ & $6.521850083658612443633\dots$ \\
+$F_{621}$ & $621$ & $(57/256)^4 \approx 0.00245776$ & $6.521850931662041488586\dots$ \\
+$Q_1$ & $2{,}481$ & $0.00245818443548\dots$ & $6.521850931662041488586\dots$ \\
+$Q_2$ & $89{,}313$ & $0.00245818450860\dots$ & $6.521851156735385638793\dots$ \\
+$Q_3$ & $3{,}215{,}265$ & $0.00245818450861\dots$ & $6.521851166869078849421\dots$ \\
+$Q_{20}$ & $9.212 \times 10^{32}$ & $0.00245818450861\dots$ & $6.521851167347822397084\dots$ \\
+\midrule
+Fixed point $C_*$ & limit & $\mu_* = 0.00245818450861\dots$ & $6.521851167347822397084\dots$ \\
+Continuous $C_{\ceil}$ & --- & $\mu^* = 0.00271329544224\dots$ & $6.521851213012877723170\dots$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Machine Verification and Exhaustive $2^{13} = 8192$ Truth-Table Checks}
+\label{sec:verify}
+All claims in this paper are machine-checked by two self-contained artifacts archived at \url{https://github.com/jagritvats/fei-c71-record}: a Python certifier (\texttt{certify\_fei\_record.py}, running in under $10$ seconds and exiting with status~$0$) and a pure-core Lean~4.36.0 proof (\texttt{HI1\_FEI\_Record.lean}), providing three independent verification layers:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Two Exhaustive $2^{13} = 8192$ Brute-Force Truth-Table Checks of Theorem~\ref{thm:injection}:}
+\begin{itemize}[leftmargin=1.4em]
+\item \emph{Case A (distinct flipped bits, $G = \Maj_5$):} On $m = 5$ with $r = 2$ non-adjacent edges flipping distinct coordinates ($c_0 = 1, c_2 = 1$) and $G = \Maj_5$ ($\mu = 3/8$, $k = 4$), the full $2^{13} = 8192$ truth table is explicitly constructed and verified for strict monotonicity across all $13$ coordinates, exact balance ($0$), exact Parseval sum ($1$), exact core coordinate-influence shift $(43/128, 3/8, 43/128, 3/8, 3/8)$, exact total influence $I = 127/64$, and $100$-digit entropy agreement ($|H_{\mathrm{brute}} - H_{\mathrm{formula}}| < 5 \times 10^{-100}$).
+\item \emph{Case B (same flipped bit $c_2 = 2$, $2$-step spine $G = \Maj_3 \circ_1 \Maj_3$):} On $m = 5$ with two isolated edges both flipping coordinate~$2$ ($c_2 = 2$) and $2$-step spine $G = \Maj_3 \circ_1 \Maj_3$ ($\mu = 1/4$, $I[G]=7/4$, $H[G]=3$, $k = 4$), the full $2^{13} = 8192$ truth table verifies strict monotonicity, exact balance, exact Parseval sum, exact core coordinate-influence shift $(3/8, 3/8, 9/32, 3/8, 3/8)$, exact total influence $I = 63/32$, and $100$-digit entropy agreement ($|H_{\mathrm{brute}} - H_{\mathrm{formula}}| = 0$). In addition, the script verifies Remark~\ref{rem:disjoint} directly on the $2^9 = 512$ truth table obtained by sharing $z'$ across both edges: monotonicity, balance, and $I = 63/32$ are preserved identically while entropy drops by exactly $15/64 = 0.234375$ bits.
+\end{itemize}
+\item \textbf{$100$-Digit Certified Interval Arithmetic (\texttt{mpmath.iv}):}
+All Walsh--Hadamard transforms are computed in exact integer/rational arithmetic (\texttt{fractions.Fraction}), Parseval sums and $\supp(\widehat{\Delta}) \subseteq \supp(\widehat{L_0})$ are asserted exactly, and interval arithmetic certifies non-overlapping strict separations $C_{\base} < C(F_{162}) < C(F_{621}) < C(Q_{20})$. Finally, the script rigorously certifies the fixed point $\mu_* \in [\mu_{20}, \mu_{20} + 10^{-80}]$ by interval verification of $g(\mu_{20}) > 0 > g(\mu_{20} + 10^{-80})$ and $g'(\mu) < 0$ on $[\mu_{20}, \mu_{20} + 10^{-80}]$ (Intermediate Value Theorem and strict contraction), producing a rigorous enclosure of $C_*$ of width $\le 1.57 \times 10^{-80}$.
+\item \textbf{Pure-Core Lean~4.36.0 Kernel Formalization (\texttt{HI1\_FEI\_Record.lean}):}
+A standalone Lean~4.36.0 file with zero external dependencies (no Mathlib), zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide} kernel-verifies the $\AG(2,3)$ combinatorial anatomy ($2$-vs-$2$ cross-intersection, exact balance $247/247/18$, monotonicity over all $512 \times 9$ cube edges, exact $9$-edge isolated gap cover, and exact coordinate influences yielding $I[F_{\AG}] = 261/128$) together with the abstract and instantiated global monotonicity of Single-Variable Fixing (Theorem~\ref{thm:injection}(1)). Both verification suites run automatically in CI at \url{https://github.com/jagritvats/fei-c71-record}.
+\end{enumerate}
+
+\begin{remark}[Outlook]
+Because $Q_{20}$ already achieves $99.17\%$ of the continuous $1$-variable fixing ceiling $C_{\ceil}$ on $\AG(2,3)$, and $\AG(2,3)$'s gap contains no $2$-dimensional subcubes (precluding $2$-variable fixing without degrading the base ratio), substantially larger lower bounds on $C_{\FEI}$ (e.g., $> 6.53$) will require discovering a new base family whose trinary core beats $F_{\AG}$'s baseline $6.5218457\dots$ or exhibits higher-dimensional isolated gap components. Theorem~\ref{thm:injection} provides a general black-box booster applicable to any such future base extremizer.
+\end{remark}
+
+\section*{Acknowledgments and Use of AI-Assisted Tools}
+Large language models assisted during the exploratory phase with literature cross-checking, verification-script scaffolding, and \LaTeX{} exposition. All mathematical claims, derivations, and references were independently audited and verified by the author, who assumes full responsibility for the manuscript. Every computational and structural claim is independently certified by deterministic exact rational arithmetic, $100$-digit outward-rounded \texttt{mpmath.iv} interval arithmetic (\texttt{certify\_fei\_record.py}), and pure-core Lean~4.36.0 kernel verification (\texttt{HI1\_FEI\_Record.lean}, zero \texttt{sorry}, zero custom axioms).
+
+\begin{thebibliography}{9}
+
+\bibitem{FriedgutKalai1996}
+E.~Friedgut and G.~Kalai,
+\emph{Every monotone graph property has a sharp threshold},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{124} (1996), no.~10, 2993--3002.
+
+\bibitem{Hod2017}
+R.~Hod,
+\emph{Improved lower bounds for the Fourier Entropy/Influence conjecture via lexicographic functions},
+arXiv:1711.00762, 2017.
+
+\bibitem{Kelman2020}
+E.~Kelman, G.~Kindler, N.~Lifshitz, D.~Minzer, and M.~Safra,
+\emph{Towards a proof of the Fourier-Entropy conjecture?},
+Geom.\ Funct.\ Anal.\ \textbf{30} (2020), no.~4, 1097--1138 (preliminary version in Proc.\ 61st IEEE FOCS, 2020).
+
+\bibitem{Numaro2026}
+Numaro AI Autoresearch,
+\emph{Certified $18$-variable monotone Boolean function for the Fourier Entropy--Influence lower bound ($C_{71}$)},
+Zenodo, August 2026, \texttt{doi:10.5281/zenodo.21497769}.
+
+\bibitem{ODonnellTan2013}
+R.~O'Donnell and L.-Y.~Tan,
+\emph{A composition theorem for the Fourier Entropy--Influence conjecture},
+in \emph{Automata, Languages, and Programming (ICALP 2013)}, Lecture Notes in Comput.\ Sci., vol.~7965, Springer, Berlin, 2013, pp.~780--791.
+
+\bibitem{TaoOpt}
+T.~Tao, D.~Davis, and P.~Ivanisvili,
+\emph{Optimization Problems} (\texttt{teorth/optimizationproblems}, Problem 71a: Fourier Entropy--Influence Constant $C_{71}$),
+GitHub repository, \url{https://github.com/teorth/optimizationproblems}, 2025--2026.
+
+\end{thebibliography}
+
+\end{document}

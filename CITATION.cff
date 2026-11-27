@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use these verification artifacts or cite this lower bound, please cite it using the metadata below."
+title: "Breaking the Fourier Entropy-Influence Lower Bound Record via Single-Variable Fixing and Edge-Gap Injection on AG(2,3)"
+version: "1.0.0"
+date-released: "2026-11-27"
+license: MIT
+authors:
+  - family-names: "Vats"
+    given-names: "Jagrit"
+    email: "jagritvats6@gmail.com"
+    affiliation: "Independent Researcher, Bengaluru, India"
+keywords:
+  - Fourier Entropy-Influence conjecture
+  - Boolean functions
+  - O'Donnell-Tan composition
+  - Lean 4
+  - interval arithmetic
+repository-code: "https://github.com/jagritvats/fei-c71-record"
+url: "https://github.com/jagritvats/fei-c71-record"

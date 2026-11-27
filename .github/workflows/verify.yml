@@ -1,0 +1,37 @@
+name: Verify FEI C71 Certificate & Lean 4 Kernel Proof
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-python-100digit:
+    name: Python Exact WHT + 100-Digit mpmath.iv Certification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run 100-digit interval certifier & 2^13 brute-force checks
+        run: python -W error certify_fei_record.py
+
+  verify-lean4-kernel:
+    name: Lean 4.36.0 Pure-Core Kernel Verification (Zero Sorry / Zero Axioms)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Typecheck HI1_FEI_Record.lean & audit #print axioms with Lean 4.36.0 kernel
+        run: |
+          set -euo pipefail
+          lean HI1_FEI_Record.lean | tee lean_output.txt
+          ! grep -E '(sorryAx|Lean\.ofReduceBool|LC\.ofReduceBool|Lean\.trustCompiler)' lean_output.txt
+          ! grep -E '^\s*axiom\b' HI1_FEI_Record.lean
